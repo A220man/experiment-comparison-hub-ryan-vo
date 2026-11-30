@@ -450,6 +450,37 @@ class TestGenerateTuningRecommendations:
         assert result.recommendations[0].source == "sensitivity"
         assert result.pareto_knee_config is None
 
+
+    def test_pareto_recommendations_without_objectives(self):
+        """Test that Pareto knee recommendations work even when objectives is None.
+        
+        This ensures the feature is robust and provides boundary suggestions
+        based on knee point parameter configurations even without explicit
+        objective configuration.
+        """
+        runs = make_runs(
+            numeric_params={"lr": (0.001, 0.1)},
+            metrics={"accuracy": (0.5, 0.4)},
+        )
+        sensitivity = make_sensitivity_response([
+            {"parameter": "lr", "parameter_type": "numeric", "spearman_rho": 0.7, "importance_score": 0.8},
+        ])
+        pareto = make_pareto_response(runs, knee_run_id="run_5")
+        # Pass pareto_response with objectives=None
+        result = generate_tuning_recommendations(runs, sensitivity, pareto, None)
+        
+        # Should have recommendations from both sensitivity and Pareto
+        assert len(result.recommendations) >= 1
+        sources = [r.source for r in result.recommendations]
+        # At least one should be from Pareto (or combined)
+        assert "pareto_knee" in sources or "combined" in sources
+        # Pareto knee config should be populated
+        assert result.pareto_knee_config is not None
+        # The recommendation should have a rationale mentioning Pareto knee
+        pareto_recs = [r for r in result.recommendations if r.source in ("pareto_knee", "combined")]
+        assert len(pareto_recs) >= 1
+        assert "Pareto knee" in pareto_recs[0].rationale or "knee point" in pareto_recs[0].rationale
+
     def test_empty_runs_returns_empty_recommendations(self):
         runs = []
         sensitivity = make_sensitivity_response([])
