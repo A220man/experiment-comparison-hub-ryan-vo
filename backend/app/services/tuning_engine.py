@@ -266,7 +266,11 @@ def _recommend_from_pareto_knee(
             if new_min >= new_max:
                 continue
 
-            rationale = f"Pareto knee point configuration uses {param}={knee_val:.4f}. This represents the optimal trade-off across objectives {[f'{o.metric} ({o.direction})' for o in objectives]}. Consider focusing search near this value."
+            # Handle objectives being None/empty for rationale display
+            objectives_desc = []
+            if objectives:
+                objectives_desc = [f"{o.metric} ({o.direction})" for o in objectives]
+            rationale = f"Pareto knee point configuration uses {param}={knee_val:.4f}. This represents the optimal trade-off across objectives {objectives_desc}. Consider focusing search near this value."
 
             recommendations.append(TuningRecommendation(
                 parameter=param,
@@ -352,7 +356,7 @@ def generate_tuning_recommendations(
                 recommendations.append(rec)
 
     # 2. Recommendations from Pareto knee point (if available)
-    if pareto_response and objectives:
+    if pareto_response:
         pareto_recs = _recommend_from_pareto_knee(runs, pareto_response, objectives)
         # Merge with existing recommendations, preferring Pareto for conflicts
         for p_rec in pareto_recs:
