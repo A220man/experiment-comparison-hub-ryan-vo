@@ -267,10 +267,12 @@ def _recommend_from_pareto_knee(
                 continue
 
             # Handle objectives being None/empty for rationale display
-            objectives_desc = []
             if objectives:
                 objectives_desc = [f"{o.metric} ({o.direction})" for o in objectives]
-            rationale = f"Pareto knee point configuration uses {param}={knee_val:.4f}. This represents the optimal trade-off across objectives {objectives_desc}. Consider focusing search near this value."
+                objectives_str = ", ".join(objectives_desc)
+            else:
+                objectives_str = "no objectives specified"
+            rationale = f"Pareto knee point configuration uses {param}={knee_val:.4f}. This represents the optimal trade-off across {objectives_str}. Consider focusing search near this value."
 
             recommendations.append(TuningRecommendation(
                 parameter=param,
