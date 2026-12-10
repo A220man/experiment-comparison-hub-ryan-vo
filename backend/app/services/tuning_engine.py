@@ -272,7 +272,7 @@ def _recommend_from_pareto_knee(
                 objectives_str = ", ".join(objectives_desc)
             else:
                 objectives_str = "no objectives specified"
-            rationale = f"Pareto knee point configuration uses {param}={knee_val:.4f}. This represents the best multi-objective trade-off configuration. Consider focusing search near this value."
+            rationale = f"Pareto knee point configuration uses {param}={knee_val:.4f}. This represents the {objectives_str} trade-off configuration. Consider focusing search near this value."
 
             recommendations.append(TuningRecommendation(
                 parameter=param,
