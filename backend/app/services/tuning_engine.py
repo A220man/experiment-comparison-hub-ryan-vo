@@ -252,16 +252,6 @@ def _recommend_from_pareto_knee(
             new_min = max(curr_min, knee_val - margin)
             new_max = min(curr_max, knee_val + margin)
 
-            # If knee is at boundary, expand outward from that boundary
-            if knee_val <= curr_min + range_span * 0.1:
-                # Knee at lower bound - expand upward
-                new_max = curr_max
-                new_min = curr_min
-            elif knee_val >= curr_max - range_span * 0.1:
-                # Knee at upper bound - expand downward
-                new_min = curr_min
-                new_max = curr_max
-
             # Defensive: ensure valid range (new_min < new_max)
             if new_min >= new_max:
                 continue

@@ -1,6 +1,14 @@
 # Changelog
 
+## 1.20.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
 ## 1.19.0 — work-in-progress checkpoint
+
+### Bug Fix
+
+- Fixed boundary expansion logic in `_recommend_from_pareto_knee` function (`backend/app/services/tuning_engine.py`). The original code incorrectly reset the narrowed hyperparameter search range to the full observed range when the Pareto knee point was at the boundary, instead of expanding outward from the boundary as intended. The fix removes this incorrect expansion and relies on ±20% range narrowing with clamping, which correctly expands the search range outward from the knee point when it is at the boundary of the observed range.
 
 Partial code published for continued development. Known issues: STATUS.md.
 
