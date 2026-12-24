@@ -77,7 +77,7 @@ class TuningRecommendationsResponse:
             "target_metric": self.target_metric,
             "recommendations": [r.to_dict() for r in self.recommendations],
             "sensitivity_summary": self.sensitivity_summary,
-            "pareto_knee_config": self.pareto_knee_config,
+            "pareto_knee_config": self.pareto_knee_config or {},
         }
 
 
@@ -262,7 +262,17 @@ def _recommend_from_pareto_knee(
                 new_min = curr_min
                 new_max = curr_max
 
-            rationale = f"Pareto knee point configuration uses {param}={knee_val:.4f}. This represents the optimal trade-off across objectives {[f'{o.metric} ({o.direction})' for o in objectives]}. Consider focusing search near this value."
+            # Defensive: ensure valid range (new_min < new_max)
+            if new_min >= new_max:
+                continue
+
+            # Handle objectives being None/empty for rationale display
+            if objectives:
+                objectives_desc = [f"{o.metric} ({o.direction})" for o in objectives]
+                objectives_str = ", ".join(objectives_desc)
+            else:
+                objectives_str = "no objectives specified"
+            rationale = f"Pareto knee point configuration uses {param}={knee_val:.4f}. This represents the {objectives_str} trade-off configuration. Consider focusing search near this value."
 
             recommendations.append(TuningRecommendation(
                 parameter=param,
@@ -300,11 +310,16 @@ def generate_tuning_recommendations(
 ) -> TuningRecommendationsResponse:
     """Generate hyperparameter tuning recommendations from sensitivity and Pareto analysis.
 
+    Combines sensitivity analysis (Spearman/Pearson correlation, ANOVA) with
+    Pareto knee point configurations to provide search interval recommendations
+    and boundary suggestions for influential hyperparameters.
+
     Args:
         runs: List of run dicts with hyperparameters and metrics
         sensitivity_response: Output from sensitivity analysis
         pareto_response: Optional Pareto frontier result for knee point recommendations
-        objectives: Objectives used for Pareto analysis (required if pareto_response provided)
+        objectives: Objectives used for Pareto analysis. If None and pareto_response
+            is provided, recommendations will be based on sensitivity analysis only.
 
     Returns:
         TuningRecommendationsResponse with prioritized recommendations
@@ -343,7 +358,7 @@ def generate_tuning_recommendations(
                 recommendations.append(rec)
 
     # 2. Recommendations from Pareto knee point (if available)
-    if pareto_response and objectives:
+    if pareto_response:
         pareto_recs = _recommend_from_pareto_knee(runs, pareto_response, objectives)
         # Merge with existing recommendations, preferring Pareto for conflicts
         for p_rec in pareto_recs:
