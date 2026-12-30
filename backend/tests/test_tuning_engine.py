@@ -371,6 +371,26 @@ class TestRecommendFromParetoKnee:
         assert lr_rec.source == "pareto_knee"
         assert lr_rec.priority == "high"
         assert lr_rec.recommended_range[0] <= lr_rec.recommended_range[1]
+    def test_numeric_knee_recommendation_at_minimum(self):
+        """Test recommendation when knee point is at minimum observed value."""
+        runs = make_runs(
+            numeric_params={"lr": (0.001, 0.1)},
+        )
+        # Create ParetoResponse with knee at run_0 (which has lr=0.001, the minimum)
+        pareto = make_pareto_response(runs, knee_run_id="run_0")
+        objectives = [
+            ObjectiveConfig(metric="accuracy", direction="maximize"),
+        ]
+        recs = _recommend_from_pareto_knee(runs, pareto, objectives)
+        assert len(recs) >= 1
+        lr_rec = next(r for r in recs if r.parameter == "lr")
+        assert lr_rec.source == "pareto_knee"
+        assert lr_rec.priority == "high"
+        # When knee is at minimum (0.001), range should be (0.001, 0.0208)
+        # i.e., min to min + 20% of observed range span
+        assert lr_rec.recommended_range == (0.001, 0.0208)
+
+
 
     def test_categorical_knee_recommendation(self):
         runs = make_runs(
